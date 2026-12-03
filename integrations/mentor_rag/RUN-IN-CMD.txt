@@ -1,0 +1,122 @@
+FACTORYPULSE CHATBOT — RUN IN WINDOWS CMD
+=======================================
+
+This runs chatbot.py in a terminal. It connects to the same authenticated
+chatbot API used by FactoryPulse. FactoryPulse's API and MySQL must be running.
+You do not need to start machine generation to explain guidance or view saved
+readings. New live readings require an explicitly started Simulator scenario.
+
+1. OPEN COMMAND PROMPT
+
+Press Windows + R, type cmd, and press Enter.
+These commands are for CMD, not PowerShell.
+
+2. OPEN THE CHATBOT FOLDER
+
+Copy this complete line into CMD and press Enter:
+
+cd /d "C:\Users\NARENDRA\OneDrive\Documents\ChatGPT\factory pulse 2\integrations\mentor_rag"
+
+3. START THE CHATBOT ON YOUR CURRENT PC
+
+The main project already has a Python virtual environment. Run:
+
+"..\..\.venv\Scripts\python.exe" chatbot.py
+
+4. SIGN IN AND ASK QUESTIONS
+
+Employee ID: enter your existing FactoryPulse employee ID.
+Password: enter that account's password and press Enter. Nothing is shown
+while typing the password; this is normal. Never type it into the source code.
+
+Machine ID: enter an authorized machine, for example MCH-001. An Operator can
+only access the machine assigned to that account. Do not select a different
+person's account to bypass permissions.
+
+Use the configured Gemini service for answers? [y/N]:
+  Type y for AI answers using the main backend's configured Gemini service.
+  Type n or press Enter for local SQL/RAG evidence without Gemini generation.
+  No API key is entered into this terminal prompt.
+
+Example questions:
+  What is the current machine temperature?
+  What is the latest RPM?
+  How is the 120-part shift target calculated?
+  What should an operator do when readings are stale?
+
+Results include available evidence and source IDs. Old readings remain marked
+last-known/stale; the program does not invent current measurements.
+
+To change machine and clear previous question context, type:
+
+/machine
+
+To finish and request sign-out, type:
+
+exit
+
+5. OPTIONAL: PREPARE THE SINGLE KNOWLEDGE DOCUMENT
+
+Run this after editing data\factorypulse_knowledge.md:
+
+"..\..\.venv\Scripts\python.exe" ingest.py
+
+This creates vectorstore\chunks.json for the adapter's separate static
+/knowledge endpoint. It is a basic keyword index, not vector embeddings.
+It does not update the main backend's knowledge or copy readings into a file.
+The console chatbot's live answers continue to use the main backend's RAG.
+
+6. IF FACTORYPULSE IS NOT RUNNING
+
+In File Explorer, open:
+
+C:\Users\NARENDRA\OneDrive\Documents\ChatGPT\factory pulse 2
+
+Double-click Connect Local Apps.cmd, and keep the launcher window open.
+This helper can synchronize local connection settings and start the two apps;
+use it only with the intended separate AI Simulator folder. MySQL and installed
+dependencies are still required. It does not automatically generate readings.
+Then return to the chatbot CMD window and repeat step 3.
+
+7. FIRST RUN ON A DIFFERENT PC / EXTRACTED ZIP
+
+Keep FactoryPulse configured and running on that PC first. Open CMD in the
+extracted FactoryPulse-Mentor-Chatbot folder (the one containing chatbot.py).
+Then run these lines one by one:
+
+py -m venv .venv
+".venv\Scripts\python.exe" -m pip install -r requirements.txt
+".venv\Scripts\python.exe" ingest.py
+".venv\Scripts\python.exe" chatbot.py
+
+The default backend is http://127.0.0.1:8001. If you deliberately use a different
+trusted backend, set its origin in the SAME CMD window before starting:
+
+set "FACTORYPULSE_API_URL=http://127.0.0.1:8001"
+
+Use localhost HTTP or a trusted HTTPS address. Never send a password/session to
+an unknown server. Do not copy .env files or secrets into a presentation ZIP.
+
+QUICK TROUBLESHOOTING
+
+Could not complete request:
+  Confirm FactoryPulse API and MySQL are running, credentials are correct and
+  your account is allowed to view the selected machine. The program deliberately
+  avoids printing backend errors that could reveal private details.
+
+No fresh readings:
+  Check timestamps. Start a finite Simulator scenario only if you need new data.
+  Starting this console does not start machines or resume queued delivery.
+
+No generated AI reply:
+  Choose y at startup and check the main backend's Gemini configuration. Local
+  evidence mode remains usable when the provider is not configured/available.
+
+ModuleNotFoundError:
+  Use the quoted Python path in step 3. On a new PC, complete step 7.
+
+Wrong folder / path not found:
+  Paste the entire quoted cd /d command. Keep the spaces in factory pulse 2.
+
+Do not run api.py or ingest.py instead of chatbot.py for the CMD conversation.
+api.py is an optional web adapter; chatbot.py is the interactive terminal entry.

@@ -83,13 +83,39 @@ def configure(root=ROOT, supplied=None, apply=False):
     # Prepare both files before writing either, including duplicate-line validation.
     prepared = [(main_path, update_env(main_path, main_changes)), (sim_path, update_env(sim_path, sim_changes))]
     if apply:
-        for path, content in prepared:
-            write_atomic(path, content)
         if 'DATABASE_PATH' in sim_changes:
             (sim / 'data').mkdir(exist_ok=True)
+        originals = {path: path.read_bytes() if path.exists() else None for path, _ in prepared}
+        written = []
+        try:
+            for path, content in prepared:
+                write_atomic(path, content)
+                written.append(path)
+        except OSError:
+            # Recover the first file if the second write fails (for example,
+            # OneDrive locks it). Preserve exact bytes, including BOM/newlines.
+            for path in reversed(written):
+                original = originals[path]
+                if original is None:
+                    path.unlink(missing_ok=True)
+                else:
+                    write_atomic_bytes(path, original)
+            raise
     return {'applied': apply, 'receiver_key_preserved': not placeholder,
             'mysql_configured': bool(main_cfg.get('DATABASE_URL') and '<' not in main_cfg['DATABASE_URL']),
             'restart_required': apply}
+
+
+def write_atomic_bytes(path, content):
+    name = None
+    try:
+        with tempfile.NamedTemporaryFile(mode='wb', dir=path.parent, delete=False) as f:
+            name = f.name
+            f.write(content)
+        os.replace(name, path)
+    finally:
+        if name and Path(name).exists():
+            Path(name).unlink()
 
 
 def main():

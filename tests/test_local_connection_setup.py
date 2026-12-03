@@ -2,9 +2,10 @@ from pathlib import Path
 
 import unittest
 import tempfile
+from unittest.mock import patch
 from dotenv import dotenv_values
 
-from scripts.connect_local_apps import configure, simulator_root
+from scripts.connect_local_apps import configure, simulator_root, write_atomic
 
 
 def projects(tmp_path):
@@ -18,6 +19,33 @@ def projects(tmp_path):
 
 
 class LocalConnectionTests(unittest.TestCase):
+    def test_second_write_failure_restores_original_exact_bytes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            main, sim = projects(Path(folder))
+            original = b'# private settings\r\nDATABASE_URL=preserve\r\n'
+            (main / '.env').write_bytes(original)
+            def fail_second(path, content):
+                if path == sim / 'backend/.env':
+                    raise PermissionError('locked file')
+                write_atomic(path, content)
+            with patch('scripts.connect_local_apps.write_atomic', side_effect=fail_second):
+                with self.assertRaises(PermissionError):
+                    configure(main, sim, True)
+            self.assertEqual((main / '.env').read_bytes(), original)
+            self.assertFalse((sim / 'backend/.env').exists())
+
+    def test_second_write_failure_removes_new_main_settings(self):
+        with tempfile.TemporaryDirectory() as folder:
+            main, sim = projects(Path(folder))
+            def fail_second(path, content):
+                if path == sim / 'backend/.env':
+                    raise PermissionError('locked file')
+                write_atomic(path, content)
+            with patch('scripts.connect_local_apps.write_atomic', side_effect=fail_second):
+                with self.assertRaises(PermissionError):
+                    configure(main, sim, True)
+            self.assertFalse((main / '.env').exists())
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)

@@ -54,7 +54,7 @@ def main(argv=None):
             report['checks']['MySQL read']='PASS'
             report['active_role_counts']={r[0]:r[1] for r in c.execute(text('SELECT role,COUNT(*) FROM users WHERE is_active=1 GROUP BY role'))}
             report['checks']['Active administrator']='PASS' if sum(report['active_role_counts'].get(k,0) for k in ('Admin','Super Admin')) else 'FAIL'
-            report['telemetry_state']=telemetry_state(running,paused,bool(fresh),advanced or (not args.observe_seconds and bool(fresh)))
+            report['telemetry_state']=telemetry_state(running,paused,bool(fresh),advanced)
         engine.dispose()
     except Exception as e:report['checks']['MySQL read']='FAIL';report['notes'].append('SQL check unavailable: '+type(e).__name__);report['telemetry_state']='UNKNOWN'
     report['free_disk_gib']=round(shutil.disk_usage(ROOT).free/1024**3,2)

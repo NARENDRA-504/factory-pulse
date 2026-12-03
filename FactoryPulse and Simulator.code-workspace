@@ -1,0 +1,27 @@
+{
+  "folders": [
+    { "name": "FactoryPulse", "path": "." },
+    { "name": "AI Simulator", "path": "../AI Simulator" }
+  ],
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [
+      {
+        "label": "FactoryPulse Connect and start both apps",
+        "type": "process",
+        "command": "powershell.exe",
+        "args": ["-NoProfile", "-File", "${workspaceFolder:FactoryPulse}/scripts/Connect-LocalApps.ps1", "-SimulatorPath", "${workspaceFolder:AI Simulator}", "-OpenBrowser"],
+        "options": { "cwd": "${workspaceFolder:FactoryPulse}" },
+        "problemMatcher": []
+      },
+      {
+        "label": "FactoryPulse Check connection and saved readings",
+        "type": "process",
+        "command": "${workspaceFolder:FactoryPulse}/.venv/Scripts/python.exe",
+        "args": ["scripts/check_presentation.py", "--observe-seconds", "3"],
+        "options": { "cwd": "${workspaceFolder:FactoryPulse}" },
+        "problemMatcher": []
+      }
+    ]
+  }
+}

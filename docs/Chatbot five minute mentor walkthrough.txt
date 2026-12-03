@@ -1,0 +1,121 @@
+FACTORYPULSE ADVANCED CHATBOT — FIVE-MINUTE MENTOR DEMO
+======================================================
+
+PREPARATION — run PowerShell in the main project folder
+Set-Location "C:\Users\NARENDRA\OneDrive\Documents\ChatGPT\factory pulse 2"
+& ".\scripts\Start-LocalDemo.ps1" -OpenBrowser
+
+MySQL must be running. This starts/checks the APIs and web apps without generating
+continuous telemetry. Open http://localhost:3000/, sign in with your own account,
+and open the assistant. Never show .env or passwords on the projector.
+
+OPTIONAL TERMINAL DEMO — open a second VS Code PowerShell terminal
+Set-Location "C:\Users\NARENDRA\OneDrive\Documents\ChatGPT\factory pulse 2\integrations\mentor_rag"
+& "..\..\.venv\Scripts\python.exe" chatbot.py
+
+Enter your existing employee ID and password privately, then an authorized machine
+such as MCH-001. Choose y for the configured Gemini service or n for local evidence.
+Type exit to sign out. /machine changes scope and clears previous question context.
+This console is a thin authenticated client of the main app, not a separate RAG engine.
+The basic ingest.py JSON keyword index is ONLY for the adapter's static /knowledge
+endpoint; it does not replace the main app's hybrid retrieval.
+
+CODE FILES TO OPEN IN VS CODE (relative to main project folder)
+1. integrations/mentor_rag/chatbot.py
+   main(): console inputs, hidden password, question loop and sign-out.
+2. integrations/mentor_rag/src/rag_pipeline.py
+   ask(): sends question, selected machine, AI opt-in and at most four prior
+   questions to POST /api/v1/intelligence/query with the signed-in Bearer token.
+3. api_server/operational_insights.py
+   intelligence(): trusted user authentication, machine authorization, scoped SQL
+   facts, question planning, SOP routing and final response assembly.
+4. api_server/rag.py
+   knowledge_chunks(), requested_sensors(), retrieve_context(): chunks curated
+   documents, ranks relevant passages and authorized telemetry, marks freshness.
+5. api_server/vector_retrieval.py
+   semantic_search(): optional local BAAI/bge-small-en-v1.5 embeddings, 384 dimensions,
+   cosine matching and index-integrity checks. BM25 fallback if vectors unavailable.
+6. api_server/gemini_insights.py
+   generate_selected_analysis(): only selected, allowed evidence enters Gemini;
+   prompt requires supporting citations and does not permit machine control.
+7. api_server/answer_grounding.py
+   check_answer(): validates cited sources and numeric support; unsupported generated
+   answers are withheld in favor of evidence. This is not proof of medical-style
+   certainty or complete semantic correctness.
+8. knowledge/assistant/production.md and readings.md
+   Show the actual source guidance, then workflows.md, sop.md, diagnostics.md and
+   public-references.md. The main app uses six curated files, not a single PDF.
+
+FIVE-MINUTE SPEAKING SCRIPT
+
+0:00–0:40 — Problem and purpose
+"FactoryPulse monitors machine condition and production. I built this assistant
+with AI coding assistance so a user can ask about an authorized machine in normal
+language. The answer combines stored machine evidence with relevant project
+knowledge. The goal is to help people find readings and understand next actions,
+without inventing measurements or changing equipment automatically."
+
+0:40–1:20 — Show the entry point
+Open chatbot.py and then rag_pipeline.py.
+"This small file is the interface. It signs in, takes a question and sends it to
+the same API used by our website. Keeping the reasoning on the server means the
+console and website use the same permissions. An Operator remains restricted to
+its assigned machine; the client cannot grant itself a different role."
+
+1:20–2:10 — Show retrieval and source documents
+Open operational_insights.py, rag.py and readings.md.
+"The backend first checks the account and machine permission, then reads the
+allowed MySQL facts. It searches curated guidance in overlapping passages. BM25
+helps with exact terms, and optional local vector embeddings help with semantic
+similarity. Rank fusion combines the results, followed by relevance and diversity
+checks. If the vector index is unavailable, keyword retrieval still works. The
+model is not trained on every new database row; current facts are retrieved."
+
+2:10–2:50 — Show generation and safeguards
+Open gemini_insights.py and answer_grounding.py.
+"When AI is enabled, selected machine facts and relevant passages are sent to
+Gemini. We request a concise answer grounded in that evidence, with source IDs.
+T1 is a telemetry source reference, while K-prefixed sources identify knowledge
+passages. The backend checks cited sources and numbers. If the generated answer
+fails those checks or the provider is unavailable, the stored evidence remains
+available. Old readings are labelled stale and cannot prove current health."
+
+2:50–4:15 — Live demonstration
+Ask these three questions in the app or terminal:
+1. What are the latest RPM and temperature for this machine?
+2. How is a target of 120 parts over a 12-hour shift calculated?
+3. What should an operator do when the readings are stale?
+
+Expand the evidence/source details in the website. Point out the actual reading
+timestamp and units. Explain that 120 / 12 = 10 parts per hour and 3600 / 10 =
+360 seconds per part as a planning target, not a universal industrial average.
+If no new readings are being generated, call them last-known saved readings.
+For fresh telemetry use an explicit bounded normal scenario in the Simulator;
+do not leave all-machine generation running just to explain the chatbot.
+
+4:15–5:00 — Limitations and learning
+"This is retrieval-augmented generation, not an autonomous machine controller.
+The assistant does not expose credentials or treat a document as permission to
+operate equipment. SOP training guidance needs site approval, and ML predictions
+remain separate from the chatbot. I learned how authentication, SQL facts,
+retrieval, generation and evidence checks fit together. I can demonstrate both
+the simple console client and the full server-side implementation."
+
+BE READY FOR THESE MENTOR QUESTIONS
+- RAG versus fine-tuning? RAG retrieves evidence at question time; this does not
+  fine-tune Gemini on the database.
+- Why MySQL and vectors? MySQL stores operational truth; vector/keyword retrieval
+  finds relevant explanatory guidance. Neither substitutes for the other.
+- Is this LangChain? The current main implementation is custom Python hybrid RAG.
+  Do not claim it uses LangChain/LangGraph merely because the uploaded sample did.
+- Is it always accurate? No. Citation and numeric checks reduce unsupported answers,
+  but do not prove every recommendation or replace approved equipment procedures.
+- Is it live? Only if new readings and fresh timestamps are verified. Starting the
+  apps alone does not start telemetry generation.
+
+TROUBLESHOOTING
+Failed to fetch / unavailable: check MySQL and Start-LocalDemo output first.
+401/403: use an active account and its assigned machine; do not bypass authorization.
+Gemini unavailable: demonstrate local evidence and explain the provider status.
+Do not reinstall dependencies or rebuild embeddings immediately before presenting
+unless the diagnostic specifically requires it. Existing setup guide covers first use.

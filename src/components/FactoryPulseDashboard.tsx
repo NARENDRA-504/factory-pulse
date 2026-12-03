@@ -205,6 +205,8 @@ export const FactoryPulseDashboard: React.FC<FactoryPulseDashboardProps> = ({
   const [readingsError, setReadingsError] = useState('');
   const overviewRefreshInFlight = useRef(false);
 
+  useEffect(() => { setReadings([]); setReadingsError(''); }, [currentUser.id]);
+
   useEffect(() => {
     if (activeTab === 'telemetry') return;
     let mounted = true;

@@ -1,0 +1,226 @@
+Run FactoryPulse and AI Simulator in VS Code
+
+Updated 30 November 2026
+
+This guide covers daily startup, first installation, automatic connection, manual startup, verification and stopping data. Use PowerShell in VS Code. Preserve the spaces and quotation marks in paths. Pages 1 and 4 are enough for daily use on your configured PC.
+
+1 Daily startup
+
+Open VS Code > File > Open Workspace from File. Select FactoryPulse and Simulator.code-workspace inside factory pulse 2. Choose Terminal > New Terminal > PowerShell.
+
+Check that the MySQL Server service is running:
+
+Get-Service -Name '*mysql*' | Select-Object Name,Status
+
+If MYSQL80 is stopped, run Start-Service -Name MYSQL80 in an Administrator PowerShell. Use your actual service name if different. Workbench alone is not a database server.
+
+Open the main project folder and start the existing local stack:
+
+Set-Location "C:\Users\NARENDRA\OneDrive\Documents\ChatGPT\factory pulse 2"
+& ".\scripts\Start-LocalDemo.ps1" -OpenBrowser
+
+First connection or changed credentials
+
+Stop old backends before pairing so they load new settings. Use this instead of the normal startup command:
+
+& ".\scripts\Connect-LocalApps.ps1" -OpenBrowser
+
+VS Code task alternative: Ctrl+Shift+P > Tasks: Run Task > FactoryPulse Connect and start both apps. Do not also launch the manual servers on page 5.
+
+Website and API addresses
+
+FactoryPulse website  http://localhost:3000/
+AI Simulator website  http://127.0.0.1:5174/
+FactoryPulse health   http://127.0.0.1:8001/health
+Simulator API         http://127.0.0.1:8002/
+
+The Simulator API root may return Not Found. Use the readiness check on page 4. The automatic launcher starts a hidden monitor; closing its terminal does not necessarily stop its services.
+
+The connector preserves a valid receiver key and pairs credentials locally. It does not install packages, create tables, reset accounts or start continuous readings. You explicitly start a finite Simulator scenario when you need new values.
+
+
+
+2 First installation and private configuration
+
+Skip installation on a configured PC. Keep factory pulse 2 and AI Simulator as separate sibling folders. Install Python 3.12, Node.js with npm, VS Code and MySQL Server 8. Docker and Power BI are optional for local app startup.
+
+Check the tools
+
+py -0p
+node --version
+npm --version
+
+Install FactoryPulse packages once
+
+Set-Location "C:\Users\NARENDRA\OneDrive\Documents\ChatGPT\factory pulse 2"
+if (-not (Test-Path .venv\Scripts\python.exe)) {
+    py -3.12 -m venv .venv
+}
+.\.venv\Scripts\python.exe -m pip install -r api_server/requirements.txt
+npm install
+
+Install Simulator packages once
+
+Set-Location "C:\Users\NARENDRA\OneDrive\Documents\ChatGPT\AI Simulator\backend"
+if (-not (Test-Path .venv\Scripts\python.exe)) {
+    py -3.12 -m venv .venv
+}
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Set-Location ..\frontend
+npm install
+
+Preserve or create the main environment file
+
+Set-Location "C:\Users\NARENDRA\OneDrive\Documents\ChatGPT\factory pulse 2"
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+notepad .env
+
+Edit DATABASE_URL with your own MySQL runtime username, URL-encoded password, host, port and ziro_manufacturing schema. Keep APP_ENV=production, DEMO_AUTH_ENABLED=false and FACTORY_TIMEZONE=Asia/Kolkata. CORS_ORIGINS must allow http://localhost:3000 and http://127.0.0.1:3000. Do not replace the whole working file.
+
+In a URL password, @ becomes %40, # becomes %23 and % becomes %25. Database and employee passwords are different. Never commit .env, backups, SQLite databases or private login documents.
+
+
+
+3 Database preparation and connection
+
+Existing PC: preserve your working database and accounts. New PC: use a schema-owner Workbench connection to review scripts/export_mysql_schema.sql and the matching later migrations. Apply only missing changes. There is no verified one-command fresh-database migration; do not blindly rerun all SQL files. Keep the runtime account limited to its needed schema permissions.
+
+Only for a prepared database without an administrator, use the private prompts:
+
+Set-Location "C:\Users\NARENDRA\OneDrive\Documents\ChatGPT\factory pulse 2"
+.\.venv\Scripts\python.exe scripts/provision_initial_admin.py
+
+Preview and apply local pairing
+
+.\.venv\Scripts\python.exe scripts/connect_local_apps.py
+& ".\scripts\Connect-LocalApps.ps1" -OpenBrowser
+
+The first command previews without writing; the second saves settings and launches. FactoryPulse SIMULATOR_API_KEY matches Simulator TELEMETRY_API_KEY. The header setting remains the literal X-Simulator-API-Key. Incoming Simulator control credentials are separate and are paired by the helper. The Simulator sends to http://127.0.0.1:8001/api/v1/telemetry; it does not write directly into MySQL.
+
+For a Simulator stored elsewhere, use its actual quoted folder:
+
+& ".\scripts\Connect-LocalApps.ps1" -SimulatorPath "D:\Projects\AI Simulator" -OpenBrowser
+
+Optional Gemini and semantic retrieval
+
+Add your own GEMINI_API_KEY and an available GEMINI_MODEL only in FactoryPulse .env. Restart the main backend after changes. Never place keys in VITE variables. Dashboards and local evidence do not require Gemini. To install local embeddings once, run from FactoryPulse:
+
+.\.venv\Scripts\python.exe -m pip install -r api_server/requirements-rag.txt
+.\.venv\Scripts\python.exe scripts/prepare_rag_vectors.py
+
+First preparation downloads public model weights. Add --offline only when weights are cached. Keyword retrieval remains available without vectors. This launcher does not configure or certify Power BI refresh.
+
+Open the workspace from PowerShell if code is on PATH
+
+code "FactoryPulse and Simulator.code-workspace"
+
+
+
+4 Verify data and run the chatbot
+
+Read only service and SQL check
+
+Set-Location "C:\Users\NARENDRA\OneDrive\Documents\ChatGPT\factory pulse 2"
+.\.venv\Scripts\python.exe scripts/check_presentation.py --observe-seconds 3
+
+Append --json for structured output. READY_IDLE means services are ready with generation/delivery paused. LIVE requires fresh data and an observed new saved reading. Website availability alone does not prove active delivery.
+
+Sign in at http://localhost:3000/ with an existing employee account. Choose a machine authorized for that account. Operators remain restricted to their assigned station.
+
+Open http://127.0.0.1:5174/. Select the same machine and explicitly send a finite normal or incident scenario. Check Delivered, not just Stored in SQLite.
+
+Compare machine ID, value, unit and timestamp with the FactoryPulse dashboard. New timestamps and reading IDs must advance. Old history is not current telemetry.
+
+Click the red Stop All button after the demonstration. This stops machine generation and delivery, not the websites. Do not keep fleet generation running while cleaning or developing.
+
+Run the mentor chatbot in a new terminal
+
+Set-Location "C:\Users\NARENDRA\OneDrive\Documents\ChatGPT\factory pulse 2\integrations\mentor_rag"
+& "..\..\.venv\Scripts\python.exe" chatbot.py
+
+Enter your employee ID and password privately, then an authorized machine. Password characters are hidden. Choose y for configured Gemini or n for local evidence. /machine changes scope and clears question history; exit requests sign-out. This simple console calls the main protected RAG backend.
+
+Useful demonstration questions
+
+What are the latest RPM and temperature? How is the 120-part target calculated? What should an operator do when readings are stale? Show evidence IDs and timestamps. Do not show .env or passwords on a projector.
+
+Build and targeted setup tests
+
+Set-Location "C:\Users\NARENDRA\OneDrive\Documents\ChatGPT\factory pulse 2"
+npm run lint
+npm run build
+.\.venv\Scripts\python.exe -m unittest tests.test_local_connection_setup tests.test_demo_preflight
+
+
+
+5 Alternative manual startup in four terminals
+
+Use this only with the automatic monitor stopped and pairing already configured. Keep all four terminals open. These are alternatives to page 1, not extra services to start alongside it. A backtick continues a PowerShell command on the next line; copy the entire block.
+
+Terminal 1 FactoryPulse API
+
+Set-Location "C:\Users\NARENDRA\OneDrive\Documents\ChatGPT\factory pulse 2"
+.\.venv\Scripts\python.exe -m uvicorn api_server.main:app `
+    --host 127.0.0.1 --port 8001 --no-access-log `
+    --loop asyncio:SelectorEventLoop
+
+Terminal 2 FactoryPulse website
+
+Set-Location "C:\Users\NARENDRA\OneDrive\Documents\ChatGPT\factory pulse 2"
+npm run dev -- --host 127.0.0.1 --strictPort
+
+Terminal 3 Simulator API
+
+Set-Location "C:\Users\NARENDRA\OneDrive\Documents\ChatGPT\AI Simulator\backend"
+.\.venv\Scripts\python.exe -m uvicorn app.main:app `
+    --host 127.0.0.1 --port 8002 --no-access-log `
+    --loop asyncio:SelectorEventLoop
+
+Terminal 4 Simulator website
+
+Set-Location "C:\Users\NARENDRA\OneDrive\Documents\ChatGPT\AI Simulator\frontend"
+npm run dev -- --host 127.0.0.1 --port 5174 --strictPort
+
+The Simulator frontend proxy targets port 8002. Restart that frontend if its control credential changes. Do not accept a different Vite port when a duplicate server is already running.
+
+Stop this manual setup
+
+Click Stop All in Simulator first. Then press Ctrl+C in each of these four terminals. Never terminate every Python or Node process on the PC; another project may depend on them.
+
+
+
+6 Troubleshooting and full shutdown
+
+Failed to fetch or website cannot be reached
+
+Check MySQL and run the page 4 readiness command. After changing keys, restart both backends; pairing cannot reload environment values inside a process that is already running. Read logs locally and avoid publishing secrets.
+
+Set-Location "C:\Users\NARENDRA\OneDrive\Documents\ChatGPT\factory pulse 2"
+Get-Content .local\local-demo-readiness.json
+Get-Content .local\stack\factorypulse-api.log -Tail 25
+Get-Content .local\stack\simulator-api.log -Tail 25
+
+Find occupied ports
+
+Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue |
+    Where-Object { $_.LocalPort -in 3000,5174,8001,8002 } |
+    Select-Object LocalAddress,LocalPort,OwningProcess
+
+A listener is not proof of app health. Inspect the owning process and its command line before ending it. Do not kill unrelated services. If scripts are blocked, use your approved PowerShell execution policy; do not blindly bypass it.
+
+Stop the automatic background monitor
+
+Stop All stops data but leaves servers available. Closing the launch terminal does not necessarily stop the monitor. For full shutdown open Task Manager > Details and enable the Command line column. Identify the exact FactoryPulse scripts/local_stack.py process and end that monitor first, then the four project-specific server processes. Check the folder paths before ending tasks. Use the manual method on page 5 when you want direct Ctrl+C control.
+
+Wrong machine or permission denied
+
+Use a machine assigned to the signed-in account. An Admin must correct assignments through the authorized interface. Do not remove backend permissions or reset another user to make the demonstration work.
+
+Simulator build check when needed
+
+Set-Location "C:\Users\NARENDRA\OneDrive\Documents\ChatGPT\AI Simulator\frontend"
+npm run build
+
+What was verified and what you should check again
+
+The last service and SQL check on 28 November passed all eight readiness checks in READY_IDLE. This document update does not claim a new live delivery or Power BI refresh. Run the current checks and a finite scenario before presenting. No environment values, accounts, database records or app pipeline were changed to create this guide.

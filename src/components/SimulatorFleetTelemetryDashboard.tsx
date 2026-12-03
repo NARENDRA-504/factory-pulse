@@ -7,6 +7,7 @@ import { apiClient, PersistedSimulatorReading } from '../services/apiClient';
 import { OperationalInsights } from './OperationalInsights';
 import { SensorTrendChart } from './DashboardCharts';
 import { estimatePartsPerHour } from '../utils/productionRate';
+import { startReadPolling, telemetryFreshness } from '../utils/telemetryConnection';
 
 interface SimulatorFleetTelemetryDashboardProps {
   user: UserProfile;
@@ -73,6 +74,12 @@ export const SimulatorFleetTelemetryDashboard: React.FC<SimulatorFleetTelemetryD
   const [fleetLoading, setFleetLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [historyError, setHistoryError] = useState<string | null>(null);
+  const [clock, setClock] = useState(Date.now());
+  const [lastAdvance, setLastAdvance] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const roleMachines = user.role === 'Operator'
     ? machines.filter((machine) => machine.machineCode === user.assignedMachine || machine.code === user.assignedMachine || machine.operatorWorkId === user.workId || machine.assignedOperator === user.fullName)
@@ -90,6 +97,9 @@ export const SimulatorFleetTelemetryDashboard: React.FC<SimulatorFleetTelemetryD
     || roleMachines[0];
 
   useEffect(() => {
+    setFleetReadings([]);
+    setLastAdvance(0);
+    let priorIds: Set<string> | null = null;
     let cancelled = false;
     let refreshing = false;
     const refresh = async () => {
@@ -97,18 +107,23 @@ export const SimulatorFleetTelemetryDashboard: React.FC<SimulatorFleetTelemetryD
       refreshing = true;
       try {
         const records = await apiClient.getLatestSimulatorFleetTelemetry();
-        if (!cancelled) { setFleetReadings(records); onReadingsChange?.(records); setError(null); }
+        if (!cancelled) {
+          const ids = new Set(records.map(record => record.reading_id));
+          if (priorIds && records.some(record => !priorIds!.has(record.reading_id))) setLastAdvance(Date.now());
+          priorIds = ids;
+          setFleetReadings(records); onReadingsChange?.(records); setError(null);
+        }
       } catch (caught) {
         if (!cancelled) setError(caught instanceof Error ? caught.message : 'Could not load saved machine readings.');
+        throw caught;
       } finally {
         refreshing = false;
         if (!cancelled) setFleetLoading(false);
       }
     };
     setFleetLoading(true);
-    refresh();
-    const timer = window.setInterval(refresh, 1000);
-    return () => { cancelled = true; window.clearInterval(timer); };
+    const stop = startReadPolling(refresh);
+    return () => { cancelled = true; stop(); };
   }, [user.workId, user.role, user.assignedMachine, onReadingsChange]);
 
   useEffect(() => {
@@ -122,6 +137,8 @@ export const SimulatorFleetTelemetryDashboard: React.FC<SimulatorFleetTelemetryD
   }, [sensorNames, selectedSensor]);
 
   useEffect(() => {
+    setMachineHistory([]);
+    setHistoryError(null);
     if (!selectedMachine?.machineId) { setMachineHistory([]); return; }
     let cancelled = false;
     let refreshing = false;
@@ -133,13 +150,13 @@ export const SimulatorFleetTelemetryDashboard: React.FC<SimulatorFleetTelemetryD
         if (!cancelled) { setMachineHistory(records); setHistoryError(null); }
       } catch (caught) {
         if (!cancelled) setHistoryError(caught instanceof Error ? caught.message : 'Could not load machine history.');
+        throw caught;
       } finally {
         refreshing = false;
       }
     };
-    refresh();
-    const timer = window.setInterval(refresh, 1000);
-    return () => { cancelled = true; window.clearInterval(timer); };
+    const stop = startReadPolling(refresh, 2000);
+    return () => { cancelled = true; stop(); };
   }, [selectedMachine?.machineId, user.workId]);
 
   const latestByMachine = useMemo(() => {
@@ -182,8 +199,7 @@ export const SimulatorFleetTelemetryDashboard: React.FC<SimulatorFleetTelemetryD
 
   const selectedMachineCount = visibleMachines.length;
   const maxComparison = Math.max(...comparisonRows.map((row) => row.mean), 1);
-  const isFresh = Boolean(latestTime && Date.now() - new Date(latestTime).getTime() < 30000);
-  const sourceState = error ? 'UNAVAILABLE' : fleetLoading && fleetReadings.length === 0 ? 'CONNECTING' : fleetReadings.length ? isFresh ? 'LIVE · MYSQL' : 'SAVED DATA · STREAM IDLE' : 'WAITING FOR READINGS';
+  const sourceState = error ? 'DISCONNECTED · RETRYING' : fleetLoading && fleetReadings.length === 0 ? 'CONNECTING' : telemetryFreshness(latestTime, clock, lastAdvance > 0 && clock - lastAdvance <= 30000);
   const signalChartTypes: Record<string, 'area' | 'line' | 'columns' | 'bullet'> = {
     'temperature': 'area', 'motor temperature': 'area', 'coolant temperature': 'area', 'vibration': 'line', pressure: 'line',
     rpm: 'columns', 'cycle time': 'columns', 'motor load': 'bullet', current: 'bullet',
