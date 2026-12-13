@@ -1,0 +1,103 @@
+INFO:     Started server process [31260]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8002 (Press CTRL+C to quit)
+Telemetry delivery READ-8F37AEF1EE3C: Could not connect to receiver
+Telemetry delivery READ-EE59EEC53FD6: Could not connect to receiver
+Telemetry delivery READ-1995B324C07A: Could not connect to receiver
+Telemetry delivery READ-FFE411D34CF3: Could not connect to receiver
+Telemetry delivery READ-BD2A77D091C7: Could not connect to receiver
+Telemetry delivery READ-8F37AEF1EE3C: Could not connect to receiver
+Telemetry delivery READ-50FDECA2FB9A: Could not connect to receiver
+Telemetry delivery READ-7CB9444ED127: Could not connect to receiver
+Telemetry delivery READ-EE59EEC53FD6: Could not connect to receiver
+Telemetry delivery READ-1995B324C07A: Could not connect to receiver
+Telemetry delivery READ-FFE411D34CF3: Could not connect to receiver
+Telemetry delivery READ-BD2A77D091C7: Could not connect to receiver
+Telemetry delivery READ-A6357EB318C3: Could not connect to receiver
+Telemetry delivery READ-84691CFD9747: Could not connect to receiver
+Telemetry delivery READ-9F3C24F1DAC3: Could not connect to receiver
+Telemetry delivery READ-61BAECC46CEE: Could not connect to receiver
+Telemetry delivery READ-C024F130D61A: Could not connect to receiver
+Telemetry delivery READ-746F675F3A19: Could not connect to receiver
+Telemetry delivery READ-6CDB6B08F256: Could not connect to receiver
+Telemetry delivery READ-48DB6F46BB8A: Could not connect to receiver
+Telemetry delivery READ-612CCE3FFAD4: Could not connect to receiver
+Telemetry delivery READ-033D25890D62: Could not connect to receiver
+Telemetry delivery READ-7528B908817D: Could not connect to receiver
+Telemetry delivery READ-2F113A516AF6: Could not connect to receiver
+Telemetry delivery READ-4DB5168F3E2A: Could not connect to receiver
+Telemetry delivery READ-8F37AEF1EE3C: Could not connect to receiver
+Telemetry delivery READ-FFE411D34CF3: Could not connect to receiver
+Telemetry delivery READ-BD2A77D091C7: Could not connect to receiver
+Telemetry delivery READ-50FDECA2FB9A: Could not connect to receiver
+Telemetry delivery READ-7CB9444ED127: Could not connect to receiver
+Telemetry delivery READ-EE59EEC53FD6: Could not connect to receiver
+Telemetry delivery READ-1995B324C07A: Could not connect to receiver
+Telemetry delivery READ-A6357EB318C3: Could not connect to receiver
+Telemetry delivery READ-84691CFD9747: Could not connect to receiver
+Telemetry delivery READ-9F3C24F1DAC3: Could not connect to receiver
+Telemetry delivery READ-61BAECC46CEE: Could not connect to receiver
+Telemetry delivery READ-C024F130D61A: Could not connect to receiver
+Telemetry delivery READ-746F675F3A19: Could not connect to receiver
+INFO:     Started server process [16120]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8002 (Press CTRL+C to quit)
+Telemetry delivery READ-54F29812914B: Receiver request timed out
+Telemetry delivery READ-3729791D6161: Receiver request timed out
+Telemetry delivery READ-40BA413880EA: Receiver request timed out
+Telemetry delivery READ-EB8036C6080F: Receiver request timed out
+Telemetry delivery READ-74A8202F274E: Receiver request timed out
+Telemetry delivery READ-BCB3AD5DC9B8: Receiver request timed out
+Telemetry delivery READ-56CFC02E10D7: Receiver request timed out
+Telemetry delivery READ-5C153B523038: Receiver request timed out
+Telemetry delivery READ-6F31109E0226: Receiver request timed out
+Telemetry delivery READ-881730894F7D: Receiver request timed out
+Telemetry delivery READ-22509E10778C: Receiver request timed out
+Telemetry delivery READ-059BCA9F962F: Receiver request timed out
+Telemetry delivery READ-DD4A03245810: Receiver network request failed
+Telemetry delivery READ-6BB707572628: Receiver network request failed
+Telemetry delivery READ-807A5D383BBE: Receiver network request failed
+Telemetry delivery READ-FDFC2EB6EF1D: Receiver network request failed
+Telemetry delivery READ-3629A98BCD9F: Receiver network request failed
+Telemetry delivery READ-C317064AA0CE: Receiver network request failed
+Telemetry delivery READ-C9D79D1D9C07: Receiver request timed out
+Telemetry delivery READ-D7E6B819B8E4: Receiver network request failed
+Telemetry delivery READ-3FE6EDCBA92C: Receiver request timed out
+Telemetry delivery READ-46842A100B31: Receiver request timed out
+Telemetry delivery READ-6AC8CCC50F9A: Receiver request timed out
+Telemetry delivery READ-C0693B47C143: Receiver request timed out
+Telemetry delivery READ-2DE221BF3805: Receiver request timed out
+Telemetry delivery READ-FEE303834443: Receiver request timed out
+Telemetry delivery READ-9B59F8107BC4: Receiver request timed out
+Telemetry delivery READ-22A650E49185: Receiver request timed out
+Telemetry delivery READ-6841A69C8656: Receiver request timed out
+Telemetry delivery READ-AFA2B45D95E1: Receiver request timed out
+Telemetry delivery READ-51AB62DF25B9: Receiver request timed out
+Telemetry delivery READ-7ED6D5F3BEEB: Receiver request timed out
+Telemetry delivery READ-D6046594BC96: Receiver request timed out
+Telemetry delivery READ-1397DF186AE3: Receiver request timed out
+Telemetry delivery READ-E33E31EE15F8: Receiver request timed out
+Telemetry delivery READ-CA5BCB17E760: Receiver request timed out
+Telemetry delivery READ-547E8918C400: Receiver request timed out
+Telemetry delivery READ-6915B1165579: Receiver request timed out
+Telemetry delivery READ-6EBB8DB625D3: Receiver request timed out
+Telemetry delivery READ-7EEF9DF510C1: Receiver network request failed
+Telemetry delivery READ-B1D3DD1120F4: Receiver request timed out
+Exception in callback _ProactorBasePipeTransport._call_connection_lost(None)
+handle: <Handle _ProactorBasePipeTransport._call_connection_lost(None)>
+Traceback (most recent call last):
+  File "C:\Users\NARENDRA\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\Lib\asyncio\events.py", line 88, in _run
+    self._context.run(self._callback, *self._args)
+  File "C:\Users\NARENDRA\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
+    self._sock.shutdown(socket.SHUT_RDWR)
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+Exception in callback _ProactorBasePipeTransport._call_connection_lost(None)
+handle: <Handle _ProactorBasePipeTransport._call_connection_lost(None)>
+Traceback (most recent call last):
+  File "C:\Users\NARENDRA\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\Lib\asyncio\events.py", line 88, in _run
+    self._context.run(self._callback, *self._args)
+  File "C:\Users\NARENDRA\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
+    self._sock.shutdown(socket.SHUT_RDWR)
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host

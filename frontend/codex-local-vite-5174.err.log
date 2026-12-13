@@ -1,0 +1,2 @@
+npm notice run factorypulse-ui@1.0.0 dev
+npm notice run vite --host 0.0.0.0 --port 5174 --host 127.0.0.1

@@ -1,0 +1,25 @@
+services:
+  simulator-api:
+    build: .
+    env_file: backend/.env.deploy
+    environment:
+      DATABASE_PATH: /app/data/simulator.db
+    volumes:
+      - simulator-data:/app/data
+    restart: unless-stopped
+    init: true
+    security_opt: [no-new-privileges:true]
+  simulator-web:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.web
+      args:
+        VITE_FACTORYPULSE_URL: ${FACTORYPULSE_PUBLIC_URL:-http://127.0.0.1:8080/}
+    environment:
+      SIMULATOR_API_KEY: ${SIMULATOR_API_KEY:?Set a private Simulator control key}
+    ports:
+      - '127.0.0.1:5175:80'
+    depends_on: [simulator-api]
+    restart: unless-stopped
+volumes:
+  simulator-data:
