@@ -438,3 +438,257 @@ export interface MachineDowntimeSummary {
   round_definition: string;
   basis: string;
 }
+
+export interface MLMachineOverviewRow {
+  prediction_id?: string;
+  machine_id: string;
+  machine_code: string;
+  display_name: string;
+  plant?: string;
+  production_line?: string;
+  predicted_class: 'Normal' | 'Suspect' | 'Critical' | 'insufficient_data' | 'not_applicable' | 'pending' | string;
+  inference_status: string;
+  probability_normal: number | null;
+  probability_suspect: number | null;
+  probability_critical: number | null;
+  data_quality?: string;
+  model_version?: number | null;
+  model_name?: string | null;
+  telemetry_timestamp?: string | null;
+  predicted_at?: string | null;
+  advisory_only: boolean;
+  alert_triggered: boolean;
+  alert_suppressed_reason?: string | null;
+  incident_id?: number | null;
+  outside_training_range?: string[];
+  missing_or_invalid_sensors?: string[];
+  consecutive_critical?: number;
+  is_stale: boolean;
+  prediction_age_seconds: number | null;
+  telemetry_age_seconds: number | null;
+}
+
+export interface MLHealthOverviewResponse {
+  checked_at: string;
+  last_ml_cycle_at: string | null;
+  total_monitored: number;
+  counts: {
+    Normal: number;
+    Suspect: number;
+    Critical: number;
+    insufficient_data: number;
+    not_applicable: number;
+    pending: number;
+  };
+  model: {
+    status: string;
+    name?: string | null;
+    version?: number | null;
+    artifact_source?: string | null;
+    release_gates_passed: boolean;
+    release_gates: Array<{ key: string; label: string; passed: boolean }>;
+  };
+  policy_summary: {
+    monitoring_enabled: boolean;
+    alerts_enabled: boolean;
+    advisory_only: boolean;
+    poll_interval_seconds: number;
+  };
+  machines: MLMachineOverviewRow[];
+  notice: string;
+}
+
+export interface MLPredictionHistoryItem {
+  id: number;
+  prediction_id: string;
+  machine_id: string;
+  machine_code: string;
+  predicted_class: string;
+  probability_normal: number | null;
+  probability_suspect: number | null;
+  probability_critical: number | null;
+  model_version: number | null;
+  model_name: string | null;
+  model_sha256: string | null;
+  telemetry_timestamp: string | null;
+  data_quality: string;
+  inference_status: string;
+  advisory_only: boolean;
+  alert_triggered: boolean;
+  alert_suppressed_reason: string | null;
+  incident_id: number | null;
+  sensor_snapshot: any;
+  created_at: string | null;
+  is_stale?: boolean;
+  prediction_age_seconds?: number | null;
+  telemetry_age_seconds?: number | null;
+}
+
+export interface MLIncidentBrief {
+  id: number;
+  incident_code: string;
+  severity: string;
+  status: string;
+  component_area: string;
+  symptom_description: string;
+  created_at: string | null;
+}
+
+export interface MLMachinePredictionDetail {
+  machine_id: string;
+  machine_code: string;
+  machine_name: string;
+  checked_at: string;
+  advisory_only: boolean;
+  alerts_enabled: boolean;
+  model: {
+    status: string;
+    name?: string | null;
+    version?: number | null;
+    artifact_source?: string | null;
+  };
+  latest_prediction: MLPredictionHistoryItem | null;
+  live_validation: any;
+  history: MLPredictionHistoryItem[];
+  alert_breakdown: {
+    open_ml_alerts: MLIncidentBrief[];
+    open_threshold_alerts: MLIncidentBrief[];
+    open_anomaly_analytics_alerts?: MLIncidentBrief[];
+    open_manual_incidents: MLIncidentBrief[];
+  };
+  notice: string;
+}
+
+export interface MLAdminStatusResponse {
+  checked_at: string;
+  policy: {
+    monitoring_enabled: boolean;
+    poll_interval_seconds: number;
+    stale_seconds: number;
+    alignment_seconds: number;
+    alerts_enabled: boolean;
+    min_consecutive_critical: number;
+    critical_score_threshold: number;
+    suspect_score_threshold: number;
+    hysteresis_exit_threshold: number;
+    recovery_consecutive_normal: number;
+    cooldown_seconds: number;
+    notify_roles: string[];
+  };
+  release_gates_passed: boolean;
+  release_gates: Array<{ key: string; label: string; passed: boolean }>;
+  alerts_effectively_active: boolean;
+  worker: {
+    worker_status: string;
+    monitoring_enabled: boolean;
+    alerts_enabled: boolean;
+    last_cycle_at: string | null;
+    last_duration_ms: number | null;
+    cycles_completed: number;
+    machines_in_scope: number;
+    machines_evaluated: number;
+    predictions_saved: number;
+    skipped_unchanged: number;
+    alerts_triggered: number;
+    recoveries_recorded: number;
+    error_count: number;
+    last_error: string | null;
+    last_error_at: string | null;
+    persistence_ready: boolean | null;
+    persistence_warning: string | null;
+    recent_errors: Array<{ at: string; error: string }>;
+    tracker_states: Record<string, any>;
+  };
+  model: any;
+  mlops: any;
+}
+
+export type DetectionSourceLabel = 'Threshold Rule' | 'ML Prediction' | 'Sensor Anomaly Analytics' | string;
+
+export interface SensorAbnormalityFinding {
+  machine_id: string;
+  machine_code: string;
+  sensor_name: string;
+  actual_value?: number | null;
+  sensor_unit?: string;
+  actual_reading: string;
+  validated_range: string;
+  severity: string;
+  detection_source: DetectionSourceLabel;
+  detection_mechanism: 'threshold_rule' | 'ml_prediction' | 'sensor_anomaly_analytics' | string;
+  ml_prediction?: string;
+  abnormality_description: string;
+  timestamp: string | null;
+  recommended_inspection: string;
+  pattern_code?: string;
+  sensors_involved?: string[];
+  range_source?: string;
+  evidence?: Record<string, any>;
+}
+
+export interface MachineAbnormalityResponse {
+  machine_id: string;
+  machine_code: string;
+  display_name: string;
+  checked_at: string;
+  supported_channels: Record<string, string>;
+  threshold_violations: SensorAbnormalityFinding[];
+  sensor_anomaly_analytics: SensorAbnormalityFinding[];
+  ml_prediction: {
+    detection_source: string;
+    detection_mechanism: string;
+    predicted_class: string;
+    probability_normal: number | null;
+    probability_suspect: number | null;
+    probability_critical: number | null;
+    inference_status: string;
+    advisory_only: boolean;
+    alerts_enabled: boolean;
+    model_version: number | null;
+    timestamp: string | null;
+  };
+  unified_findings: SensorAbnormalityFinding[];
+  channel_states: Record<string, {
+    sensor_name: string;
+    expected_unit: string;
+    actual_value: number | null;
+    sensor_unit: string;
+    validated_range: string;
+    status: string;
+    issues?: string[];
+    timestamp: string | null;
+    age_seconds?: number | null;
+    machine_status?: string;
+  }>;
+  quality_issues: Array<Record<string, any>>;
+  counts: {
+    threshold_violations: number;
+    sensor_anomaly_patterns: number;
+    ml_elevated: number;
+    quality_issues: number;
+  };
+  notice: string;
+}
+
+export interface FleetAbnormalityOverviewResponse {
+  checked_at: string;
+  total_machines: number;
+  machines_with_findings: number;
+  counts: {
+    threshold_violations: number;
+    sensor_anomaly_patterns: number;
+    ml_elevated: number;
+    quality_issues: number;
+  };
+  unified_findings: SensorAbnormalityFinding[];
+  machines: Array<{
+    machine_id: string;
+    machine_code: string;
+    display_name: string;
+    ml_prediction: MachineAbnormalityResponse['ml_prediction'];
+    counts: MachineAbnormalityResponse['counts'];
+    threshold_violations: SensorAbnormalityFinding[];
+    sensor_anomaly_analytics: SensorAbnormalityFinding[];
+  }>;
+  notice: string;
+}

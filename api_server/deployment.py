@@ -58,3 +58,22 @@ def assets_ready(root):
                     and (root / 'knowledge/sop/catalog.json').is_file())
     except (OSError, ValueError, KeyError, TypeError):
         return False
+
+
+def ml_artifacts_ready(root):
+    import hashlib
+    candidates = [
+        (root / '.local/health-model-v2/model.json', root / '.local/health-model-v2/evaluation.json'),
+        (root / 'deploy/artifacts/health-model-v2/model.json', root / 'deploy/artifacts/health-model-v2/evaluation.json'),
+    ]
+    for model_path, report_path in candidates:
+        try:
+            if model_path.is_file() and report_path.is_file():
+                raw = model_path.read_bytes()
+                report = json.loads(report_path.read_text(encoding='utf-8'))
+                if hashlib.sha256(raw).hexdigest() == report.get('model_sha256'):
+                    return True
+        except (OSError, ValueError, TypeError):
+            continue
+    return False
+

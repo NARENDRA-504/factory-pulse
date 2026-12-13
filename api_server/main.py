@@ -928,25 +928,49 @@ def load_canonical_machine_master() -> Dict[str, Dict[str, str]]:
 
 def load_available_machine_master():
     from .machine_roster import available_master
-    master=load_canonical_machine_master();result=available_master(master)
-    # Additional SQL machines remain visible after restarts. Reference-catalog
-    # activation is still controlled by the explicit 40-machine roster.
+    master = load_canonical_machine_master()
+    result = available_master(master)
+    # Include SQL-active machines (both canonical catalog activations such as MCH-001..MCH-050
+    # and newly added custom SQL stations) while preserving the fallback 40-machine roster.
     global _extra_machine_cache
     import time
-    cache=globals().get('_extra_machine_cache')
-    if cache is None or time.monotonic()-cache[0]>30:
-        with get_telemetry_engine().connect() as c:
-            rows=c.execute(_sql_text('SELECT * FROM machines WHERE is_active=1 AND machine_id IS NOT NULL')).mappings().all()
-        extras={}
-        for row in rows:
-            mid=row['machine_id']
-            if mid in master:continue
-            settings=row.get('sensor_configuration') or {}
-            if isinstance(settings,str):settings=json.loads(settings)
-            identity=settings.get('identity')
-            if identity:extras[mid]={**identity,'is_active':True}
-            else:extras[mid]={'machineId':mid,'machineCode':row['machine_code'],'displayName':row['name'],'machineType':row.get('machine_type') or 'CNC','plant':row.get('plant') or 'Unassigned','shopFloor':row.get('location') or 'Unassigned','productionLine':row['line_id'],'is_active':True}
-        _extra_machine_cache=(time.monotonic(),extras)
+    cache = globals().get('_extra_machine_cache')
+    if cache is None or time.monotonic() - cache[0] > 30:
+        extras = {}
+        try:
+            with get_telemetry_engine().connect() as c:
+                rows = c.execute(_sql_text('SELECT * FROM machines WHERE is_active=1 AND machine_id IS NOT NULL')).mappings().all()
+            for row in rows:
+                mid = row['machine_id']
+                settings = row.get('sensor_configuration') or {}
+                if isinstance(settings, str):
+                    try:
+                        settings = json.loads(settings)
+                    except ValueError:
+                        settings = {}
+                identity = settings.get('identity') if isinstance(settings, dict) else None
+                if mid in master:
+                    base = dict(master[mid])
+                    if row.get('name'):
+                        base['displayName'] = row['name']
+                    base['is_active'] = True
+                    extras[mid] = base
+                elif identity:
+                    extras[mid] = {**identity, 'is_active': True}
+                else:
+                    extras[mid] = {
+                        'machineId': mid,
+                        'machineCode': row['machine_code'],
+                        'displayName': row['name'],
+                        'machineType': row.get('machine_type') or 'CNC',
+                        'plant': row.get('plant') or 'Unassigned',
+                        'shopFloor': row.get('location') or 'Unassigned',
+                        'productionLine': row['line_id'],
+                        'is_active': True,
+                    }
+        except Exception:
+            extras = {}
+        _extra_machine_cache = (time.monotonic(), extras)
     result.update(_extra_machine_cache[1])
     return result
 
@@ -1752,3 +1776,6 @@ register_readiness_review(app, globals())
 
 from .demo_control import register as register_demo_control
 register_demo_control(app, globals())
+
+from .ml_monitoring import register as register_ml_monitoring
+register_ml_monitoring(app, globals())

@@ -22,6 +22,7 @@ COPY public/available-machine-ids.json ./public/available-machine-ids.json
 COPY config/ ./config/
 COPY scripts/provision_initial_admin.py ./scripts/provision_initial_admin.py
 COPY deploy/artifacts/health-model-v2/ ./.local/health-model-v2/
+COPY deploy/artifacts/health-model-v2/ ./deploy/artifacts/health-model-v2/
 
 RUN addgroup --system app && adduser --system --ingroup app --no-create-home app \
     && mkdir -p /app/.local && chown -R app:app /app/.local /app/config

@@ -17,7 +17,7 @@ class GeminiBoundaryTests(unittest.TestCase):
         with patch.dict(os.environ,{'GEMINI_API_KEY':'test-only-key','GEMINI_MODEL':'obsolete-model'}):
             result=generate_selected_analysis('Temperature','MCH-001',[{'machine_id':'MCH-001','sensor_name':'Temperature','sensor_value':47}],client_factory=MagicMock(return_value=client))
         self.assertEqual(result['provider_status'],'responded')
-        self.assertEqual(result['provider_model'],'gemini-3.5-flash')
+        self.assertEqual(result['provider_model'],'gemini-4-hydrogen')
         self.assertTrue(result['provider_fallback_used'])
         self.assertEqual(client.models.generate_content.call_count,2)
 

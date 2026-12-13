@@ -207,35 +207,17 @@ def register(app, api):
     require_admin = api['require_roles'](['Admin'])
     get_user = api['get_current_user']
 
-    @app.get('/api/v1/admin/machine-inventory')
-    def inventory(user=Depends(require_admin)):
-        with api['get_telemetry_engine']().connect() as connection:
-            rows = connection.execute(api['_sql_text']('SELECT * FROM machines ORDER BY machine_code')).mappings().all()
-            columns = connection.execute(api['_sql_text']("SELECT COLUMN_NAME FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='machines'")).all()
-        fields = {row[0] for row in columns}
-        available = api['load_available_machine_master']()
-        codes = {m['machineCode'] for m in available.values()}
-        rows = [row for row in rows if row['machine_code'] in codes]
-        records = build_inventory(available, [dict(row) for row in rows],
-            api['get_simulator_fleet_latest_readings'](user=user), api['_utcnow'](),
-            max(2, int(os.getenv('TELEMETRY_STALE_SECONDS', '30'))))
-        return {'records': records, 'sql_registered': len(rows), 'catalog_stations': len(available), 'archived_catalog_stations': len(api['load_canonical_machine_master']()) - len(available),
-            'receiving': sum(row['connection_status'] == 'RECEIVING' for row in records),
-            'stale': sum(row['connection_status'] == 'STALE' for row in records),
-            'schema_ready': {'machine_id', 'operating_limits', 'sensor_configuration'}.issubset(fields),
-            'management_note': 'SQL registration requires a recorded inspection date. Catalog identity and telemetry history are preserved.'}
-
     @app.get('/api/v1/simulator/active-machines', dependencies=[Depends(api['require_simulator_api_key'])])
     def get_simulator_active_machines():
-        catalog=api['load_available_machine_master']()
-        active=[{'machine_id':mid,'machine_code':m['machineCode'],'display_name':m['displayName'],
-                 'machine_type':m['machineType'],'department':m['shopFloor'],
-                 'production_line':m['productionLine'],'is_active':True} for mid,m in catalog.items()]
-        return {'active_count':len(active),'active_machine_ids':list(catalog),'machines':active}
+        catalog = api['load_available_machine_master']()
+        active = [{'machine_id': mid, 'machine_code': m['machineCode'], 'display_name': m['displayName'],
+                   'machine_type': m['machineType'], 'department': m['shopFloor'],
+                   'production_line': m['productionLine'], 'is_active': True} for mid, m in catalog.items()]
+        return {'active_count': len(active), 'active_machine_ids': list(catalog), 'machines': active}
 
     @app.post('/api/v1/simulator/register-machine')
     def register_simulator_machine(payload: Dict[str, Any], user=Depends(require_admin)):
-        raise HTTPException(409,'Save the machine in Machine Management, then use its onboarding controls to confirm sender registration.')
+        raise HTTPException(409, 'Save the machine in Machine Management, then use its onboarding controls to confirm sender registration.')
 
     @app.get('/api/v1/admin/machine-inventory')
     def inventory(user=Depends(require_admin)):
@@ -460,6 +442,7 @@ def register(app, api):
         except Exception as e:
             raise HTTPException(503, 'Activation was not saved in MySQL') from e
 
+        api['_extra_machine_cache'] = None
         if machine_id in DYNAMIC_REGISTERED_MACHINES:
             DYNAMIC_REGISTERED_MACHINES[machine_id]['is_active'] = is_active
         return {'machine_id': machine_id, 'is_active': is_active, 'status': 'updated'}

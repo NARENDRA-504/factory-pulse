@@ -2,6 +2,7 @@ import {DemoWalkthrough} from './DemoWalkthrough';
 import {FiniteDemoControl} from './FiniteDemoControl';
 import {AppScreen} from '../roleNavigation';
 import { SensorReliabilityPanel, MaintenanceEffectiveness } from './ReliabilityPanels';
+import { AdminMLGovernance } from './AdminMLGovernance';
 
 import React,{useEffect,useState} from 'react';
 
@@ -49,6 +50,8 @@ export function OperationalReadiness({user,onNavigate}:{user:UserProfile;onNavig
  <div className="mt-4 flex flex-wrap items-end gap-3"><label className="text-sm">Machine<select aria-label="Readiness machine" className="mt-1 block max-w-full rounded-lg border bg-white p-2" value={mid} onChange={e=>{setMid(e.target.value);setPrediction(null);}}>{data.machines.map((m:any)=><option key={m.machine_id} value={m.machine_id}>{m.machine_code}</option>)}</select></label><button className={button} disabled={!mid} onClick={infer}>Check shadow prediction</button></div>
 
  {prediction&&<div role="status" className="mt-4 rounded-lg bg-violet-50 p-4 text-sm"><strong>{prediction.classification||prediction.status||'Unavailable'}</strong><p className="mt-2">{prediction.notice}</p>{prediction.missing_or_invalid_sensors?.length>0&&<p>Needs: {prediction.missing_or_invalid_sensors.join(', ')}</p>}{prediction.outside_training_range?.length>0&&<p className="mt-1 text-amber-800">Outside training ranges: {prediction.outside_training_range.join(', ')}</p>}</div>}</section>
+
+ <AdminMLGovernance />
 
  {mid&&<SensorReliabilityPanel machineId={mid}/>}
 
