@@ -3,11 +3,12 @@ import unittest
 import sqlite3,tempfile
 from contextlib import closing
 from pathlib import Path
+from unittest.mock import patch
 from fastapi import HTTPException
 from api_server.team_access import machine_codes,check_machine,sql_scope
 from api_server.shift_tracking import shift_window,counter_output
 from api_server.storage_management import summarize,reading_fingerprint,Policy,prune_sender
-from api_server.fault_automation import SustainedAlerts
+from api_server.fault_automation import SustainedAlerts,SustainedMLScenarioAlerts,ml_scenario_candidates
 
 UTC=dt.timezone.utc
 
@@ -87,4 +88,61 @@ class SustainedFaultTests(unittest.TestCase):
         tracker.observe([self.row(t)],t+dt.timedelta(seconds=45));self.assertFalse(tracker.states)
         tracker.observe([self.row(t,value=50)],t);self.assertFalse(tracker.states)
 
+class MLSimulationAlertTests(unittest.TestCase):
+    def candidate(self,stamp,scenario='Machine overheating',classification='Suspect'):
+        return {'machine_id':'MCH-001','scenario':scenario,'classification':classification,'latest_reading_at':stamp.isoformat()}
+
+    def test_requires_distinct_fresh_predictions_over_sustained_period(self):
+        now=dt.datetime.now(UTC);tracker=SustainedMLScenarioAlerts()
+        self.assertEqual(tracker.observe([self.candidate(now)],now),[])
+        self.assertEqual(tracker.observe([self.candidate(now)],now+dt.timedelta(seconds=10)),[])
+        self.assertEqual(tracker.states[('MCH-001','Machine overheating')]['samples'],1)
+        self.assertEqual(tracker.observe([self.candidate(now+dt.timedelta(seconds=15))],now+dt.timedelta(seconds=15)),[])
+        due=tracker.observe([self.candidate(now+dt.timedelta(seconds=30),'Machine overheating','Critical')],now+dt.timedelta(seconds=30))
+        self.assertEqual(len(due),1)
+        self.assertEqual(due[0]['classification'],'Critical')
+
+    def test_only_simulated_nonbaseline_faults_are_inferred(self):
+        rows=[]
+        for sensor in ('Temperature','Vibration','RPM','Current','Motor Load','Pressure','Coolant Flow'):
+            rows.append({'machine_id':'MCH-001','sensor_name':sensor,'data_provenance':'SIMULATED','fault_mode':'Scenario: Machine overheating'})
+        rows.extend([
+            {'machine_id':'MCH-002','sensor_name':'Temperature','data_provenance':'REAL','fault_mode':'Scenario: Machine overheating'},
+            {'machine_id':'MCH-003','sensor_name':'Temperature','data_provenance':'SIMULATED','fault_mode':'Scenario: Normal baseline'},
+            {'machine_id':'MCH-004','sensor_name':'Temperature','data_provenance':'SIMULATED','fault_mode':'Scenario: Normal'},
+            {'machine_id':'MCH-005','sensor_name':'Temperature','data_provenance':'SIMULATED','fault_mode':'Unlabeled synthetic fault'},
+        ])
+        prediction={'status':'shadow_only','classification':'Critical','latest_reading_at':dt.datetime.now(UTC).isoformat(),
+                    'relative_scores':{'Critical':.9},'reading_ids':['READ-1'],'outside_training_range':[]}
+        with patch('api_server.fault_automation.predict_machine',return_value=prediction) as infer:
+            result=ml_scenario_candidates(rows,dt.datetime.now(UTC))
+        infer.assert_called_once()
+        self.assertEqual([x['machine_id'] for x in result],['MCH-001'])
+        self.assertEqual(result[0]['scenario'],'Machine overheating')
+
+    def test_normal_or_insufficient_model_output_is_not_a_candidate(self):
+        rows=[{'machine_id':'MCH-001','sensor_name':sensor,'data_provenance':'SIMULATED','fault_mode':'Scenario: Machine overheating'}
+              for sensor in ('Temperature','Vibration','RPM','Current','Motor Load','Pressure','Coolant Flow')]
+        outputs=iter([
+            {'status':'shadow_only','classification':'Normal'},
+            {'status':'insufficient_data','classification':None},
+        ])
+        with patch('api_server.fault_automation.predict_machine',side_effect=lambda *_:next(outputs)) as infer:
+            self.assertEqual(ml_scenario_candidates(rows,dt.datetime.now(UTC)),[])
+            self.assertEqual(ml_scenario_candidates(rows,dt.datetime.now(UTC)),[])
+        self.assertEqual(infer.call_count,2)
+
+    def test_missing_candidates_reset_sustained_state(self):
+        now=dt.datetime.now(UTC);tracker=SustainedMLScenarioAlerts()
+        tracker.observe([self.candidate(now)],now)
+        tracker.observe([],now+dt.timedelta(seconds=10))
+        self.assertFalse(tracker.states)
+
+    def test_simulator_demo_can_require_two_distinct_predictions(self):
+        now=dt.datetime.now(UTC);tracker=SustainedMLScenarioAlerts()
+        self.assertEqual(tracker.observe([self.candidate(now)],now,seconds=5,samples=2),[])
+        self.assertEqual(tracker.observe([self.candidate(now)],now+dt.timedelta(seconds=5),seconds=5,samples=2),[])
+        due=tracker.observe([self.candidate(now+dt.timedelta(seconds=5))],now+dt.timedelta(seconds=5),seconds=5,samples=2)
+        self.assertEqual(len(due),1)
+
 if __name__=='__main__':unittest.main()

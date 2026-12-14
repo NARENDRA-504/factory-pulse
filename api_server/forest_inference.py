@@ -4,7 +4,7 @@ import struct
 
 def forest_scores(model, values):
     features=model['features'];labels=model['labels'];trees=model['trees']
-    if not trees or len(trees)>256 or len(features)!=7 or len(labels)!=3:
+    if not trees or len(trees)>256 or not 1<=len(features)<=32 or len(labels)!=3:
         raise ValueError('Invalid model contract')
     x=[]
     for feature in features:

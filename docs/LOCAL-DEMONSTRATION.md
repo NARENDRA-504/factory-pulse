@@ -33,12 +33,14 @@ The main API root may return Not Found; its `/health` path is the health endpoin
 
 1. Sign into FactoryPulse with your own existing account. Open **Pipeline Monitor** as Admin/Super Admin, or **Machine Status** in a workplace role, for the role-specific guide. Enable **Alert sound** and use **Test sound** before the demonstration; browser sound requires a user gesture and depends on PC volume.
 2. Select the same authorized machine in both apps. Operators are limited to their assigned station; Supervisors are limited to assigned teams. Do not change account assignments just to bypass these restrictions.
-3. In the Simulator, choose **Quick demonstration**. A fault button runs for60seconds and stops automatically. Normal sends one round. Do not start a continuous fleet for this walkthrough.
-4. Check saved/delivered/queued/failed counts. Acknowledgment confirms the receiver response; it does not itself confirm an automatic ticket. Current sustained-fault policy is separately configured in FactoryPulse.
-5. In FactoryPulse, inspect changing readings, thresholds, history and the authorized alert inbox. The tested policy requires30seconds and at least3distinct samples before creating an automatic incident. A pre-existing open incident for the same machine/component is deduplicated.
+3. In the Simulator, choose **Quick demonstration**. A fault button runs for 60 seconds and stops automatically. Normal sends one round. Do not start a continuous fleet for this walkthrough.
+4. Check saved/delivered/queued/failed counts. Acknowledgment confirms the receiver response; it does not itself confirm an automatic ticket. In FactoryPulse, an Admin can separately enable sustained threshold alerts and **ML incidents for sustained Simulator scenarios only**. ML requires two distinct fresh Suspect/Critical predictions at least 5 seconds apart by default; the threshold rule remains at 30 seconds and 3 samples by default. The current synthetic model may not flag every scenario. One-round sends cannot trigger ML incidents.
+5. In FactoryPulse, inspect changing readings, thresholds, history and the authorized alert inbox. The threshold policy requires 30 seconds and at least 3 distinct samples; the simulation-only ML policy uses its separate settings in step 4. A pre-existing open incident for the same machine/component is deduplicated.
 6. Supervisor: open the incident and assign an existing technician. Maintenance: review its evidence/SOP and save investigation/repair notes. For a rehearsal, label notes as a demonstration; do not claim a physical repair.
 7. Send a normal baseline only when appropriate for the demonstration. It does not close the incident. The assigned technician explicitly closes it with verification notes. Confirm the work order is Completed and the same incident is Closed in the other authorized roles.
-8. Press **STOP ALL** in the Simulator. Confirm zero machines running and background delivery paused. A request already accepted by MySQL may finish. Do not delete pending outbox data.
+8. The ML scenario alert is advisory demo behavior: it uses the existing synthetic-data model, only consumes explicitly labeled Simulator fault scenarios, and does not establish a physical diagnosis. The ML score is uncalibrated and does not control equipment. Existing threshold alerts remain separate.
+9. In FactoryPulse, enable **Alert sound** and click **Test sound** once to allow browser audio. The sound is user-controlled and plays for newly received, authorized High/Critical incidents; browsers may block audio until a user gesture.
+10. Press **STOP ALL** in the Simulator. Confirm zero machines running and background delivery paused. A request already accepted by MySQL may finish. Do not delete pending outbox data.
 
 ## Role responsibilities
 
@@ -130,6 +132,14 @@ For new representative data, fill `practice/site-health-data-template.csv` with 
 ```
 
 The empty template correctly fails. The validator rejects duplicate packets, event leakage, missing labels, invalid times/values and unreviewed quality. It reports machine overlap and does not authenticate provenance or authorize release. Representative labeled data and independent site validation are still required before model-driven alert deployment.
+
+## 14 December 2026: Simulator-wide scenario model
+
+Run `.\.venv\Scripts\python.exe scripts\train_simulator_scenarios.py` from the FactoryPulse folder with the dependencies in `requirements-notebook.txt` installed. The script imports the separate AI Simulator's scenario catalog and frame generator, checks that both rosters match and contain all 40 available machine IDs, and refuses to train unless all 18 presets are supported on every machine. It creates 18,720 synthetic frames in memory (two replicates and 13 progress points per machine/scenario), performs five-fold GroupKFold with machine IDs held out, and writes the local shadow model to `.local/health-model-v3/`. It does not start either app, read saved/live telemetry, or send data.
+
+The trained v3 model adds motor temperature, voltage and coolant temperature to the existing sensor features and a temperature-availability indicator for the explicit missing-temperature preset. Other missing/noisy channels remain insufficient data. Its five-fold out-of-fold accuracy was 99.90%, macro F1 99.70%, Critical recall 100.0%, Critical precision 99.88%, and Normal false-alert rate 1.63% on Simulator-generated Normal frames. Each non-normal preset was alertable in the generated held-out frames. JSON inference parity was checked on 1,024 frames (maximum score error below `3e-15`).
+
+These are synthetic preset-label results, not evidence of physical fault detection: labels come from each preset's configured severity, and training and evaluation use the same simulator frame-generation code. All 40 roster entries currently share the Simulator motor sensor profile. Real-machine predictions remain advisory, automatic model alerts remain disabled, and the separate incident policy still only permits sustained, explicitly tagged Simulator scenarios. Independent physical sensor data and validation are required before any operational claim.
 
 ### Verification scope
 
