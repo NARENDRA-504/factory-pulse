@@ -1,5 +1,7 @@
 import { SensorReliabilityPanel } from './ReliabilityPanels';
+import { MachineHealthOverview } from './MachineHealthOverview';
 import { MachineHealthPrediction } from './MachineHealthPrediction';
+import { SensorAbnormalityPanel } from './SensorAbnormalityPanel';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Activity, AlertTriangle, Cpu, Gauge, Radio, TrendingUp, Zap } from 'lucide-react';
 import { Machine, UserProfile } from '../types';
@@ -333,6 +335,16 @@ export const SimulatorFleetTelemetryDashboard: React.FC<SimulatorFleetTelemetryD
       </Card>
     </div>
 
+    <SensorAbnormalityPanel
+      user={user}
+      machineId={selectedMachine?.machineId}
+      onSelectMachineId={(machineId) => setSelectedMachineId(machineId)}
+    />
+    <MachineHealthOverview
+      user={user}
+      selectedMachineId={selectedMachine?.machineId}
+      onSelectMachineId={(machineId) => setSelectedMachineId(machineId)}
+    />
     {selectedMachine?.machineId&&<MachineHealthPrediction key={`${user.id}:${selectedMachine.machineId}`} machineId={selectedMachine.machineId}/>}
     {selectedMachine?.machineId&&<SensorReliabilityPanel machineId={selectedMachine.machineId}/>}
     <OperationalInsights machineId={selectedMachine?.machineId} isAdmin={user.role === 'Admin'}/>

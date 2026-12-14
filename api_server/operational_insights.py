@@ -8,12 +8,14 @@ from pydantic import BaseModel, Field
 from .live_analytics import summarize_downtime
 from .chat_scope import in_scope
 from .chat_language import retrieval_text
-from .team_access import check_machine,sql_scope,scoped_catalog
+from .team_access import check_machine,machine_codes,sql_scope,scoped_catalog
 from .conversation import conversation_reply, private_request
 from .gemini_insights import generate_selected_analysis, provider_configuration
 from .rag import retrieve_context, local_knowledge_answer, resolve_retrieval_question, requested_sensors
 from .sop_retrieval import retrieve_sop
 from .voice_chat import register_voice, limit_voice, spoken_audio, localized_notice, language_matches, quick_voice_greeting
+from .assistant_tools import gather_assistant_evidence
+from .sensor_abnormality import query_fleet_abnormality_overview, query_machine_abnormality_context
 
 
 def as_utc(value):
@@ -47,8 +49,9 @@ def register(app, api):
         check_machine(user,machine['machineCode'])
         if user['role']=='Operator' and machine['machineCode']!=user.get('assigned_machine'):
             raise HTTPException(403,'Operators may only view their assigned machine')
+        canonical_id=machine.get('machineId') or machine_id
         until=api['_utcnow'](); since=until-dt.timedelta(minutes=minutes)
-        parameters={'machine_id':machine_id,'since':since.replace(tzinfo=None),'until':until.replace(tzinfo=None)}
+        parameters={'machine_id':canonical_id,'since':since.replace(tzinfo=None),'until':until.replace(tzinfo=None)}
         with engine().connect() as connection:
             previous=connection.execute(sql('''SELECT reading_timestamp,
                 MAX(CASE WHEN machine_status='STOPPED' THEN 1 ELSE 0 END) AS stopped
@@ -63,8 +66,8 @@ def register(app, api):
             round_minutes=max(1,min(1440,int(os.getenv('SIMULATION_ROUND_MINUTES','30')))),
             stale_seconds=max(2,int(os.getenv('TELEMETRY_STALE_SECONDS','30'))))
         for row in result['rounds']:
-            row['round_id']=machine_id+'/'+row['round_id']
-        return {'machine_id':machine_id,'since':since.isoformat(),'until':until.isoformat(),
+            row['round_id']=canonical_id+'/'+row['round_id']
+        return {'machine_id':canonical_id,'since':since.isoformat(),'until':until.isoformat(),
                 'observed_timestamps':len(rows),**result}
 
     @app.get('/api/v1/admin/system-health')
@@ -117,6 +120,7 @@ def register(app, api):
             check_machine(user,machine['machineCode'])
             if user['role']=='Operator' and machine['machineCode']!=user.get('assigned_machine'):
                 raise HTTPException(403,'Operators may only ask about their assigned machine')
+            machine_id=machine.get('machineId') or machine_id
         safe_prior=[q for q in safe_prior if all(id==machine_id for id in re.findall(r'\bMCH-\d{3}\b',q.upper()))]
         contextual_question=resolve_retrieval_question(payload.question,safe_prior)
         retrieval_question=retrieval_text(contextual_question)
@@ -142,6 +146,27 @@ def register(app, api):
                     'limitations':['Normal Stop, Emergency Stop and power isolation are different actions. Exact equipment actions require the approved procedure.',
                                    'No ML diagnosis, notification delivery or machine control is performed by this answer.'],
                     'evidence_source':'Role-specific SOP catalog','generated_at':api['_utcnow']().isoformat()}
+        all_fleet = [r.model_dump() if hasattr(r, 'model_dump') else dict(r) for r in fleet(user=user)]
+        master = api['load_available_machine_master']() if 'load_available_machine_master' in api else {}
+        auth_catalog = scoped_catalog(user, master) if master else {}
+        if machine_id and machine_id not in auth_catalog:
+            try:
+                resolved_m = api['resolve_canonical_machine'](machine_id)
+                auth_catalog[machine_id] = {'machineId': machine_id, **resolved_m}
+            except Exception:
+                pass
+        allowed_codes = machine_codes(user)
+        assistant_evidence = gather_assistant_evidence(
+            question=retrieval_question,
+            engine_fn=engine,
+            user=user,
+            catalog=auth_catalog,
+            allowed_codes=allowed_codes,
+            fleet_rows=all_fleet,
+            machine_id=machine_id,
+            now=api['_utcnow'](),
+            sql_fn=sql,
+        )
         if 'critical' in question: rows=[row for row in rows if row.machine_status=='CRITICAL']
         elif 'warning' in question: rows=[row for row in rows if row.machine_status in {'WARNING','CRITICAL'}]
         sensor_filters=[('motor temperature','Motor Temperature'),('coolant flow','Coolant Flow'),('motor load','Motor Load'),('motor power','Motor Power'),('rpm','RPM'),('spindle','RPM'),('vibration','Vibration'),('temperature','Temperature'),('pressure','Pressure'),('voltage','Voltage'),('torque','Torque'),('current draw','Current')]
@@ -159,7 +184,8 @@ def register(app, api):
                 calculation=downtime(machine_id=machine_id,minutes=60,user=user)
                 answer=f"Recorded explicit STOPPED downtime in the last hour: {calculation['total_seconds']:.1f} seconds."
                 limitations.append(calculation['round_definition'])
-            else: limitations.append('Select a machine to calculate its recorded downtime.')
+            elif not assistant_evidence.get('sections'):
+                limitations.append('Select a machine to calculate its recorded downtime.')
         if any(word in question for word in ['production','output','jobs','power','coolant','tool wear']):
             limitations.append('Only recorded fields are available. Modeled counts and derived power are estimates; missing measurements cannot be inferred.')
         if 'sop' in question: limitations.append('Project guidance is available; no manufacturer-verified SOP manual is connected.')
@@ -170,6 +196,12 @@ def register(app, api):
         retrieval['followup_context_used']=contextual_question!=payload.question
         limitations.extend(retrieval['warnings'])
         sources=retrieval['sources']
+        if assistant_evidence.get('sources'):
+            seen_ids = {s['id'] for s in sources}
+            for src in assistant_evidence['sources']:
+                if src['id'] not in seen_ids:
+                    sources.append(src)
+                    seen_ids.add(src['id'])
         if calculation is not None:
             sources.append({'id':'C1','kind':'calculation','title':'Observed STOPPED downtime over the last hour',
                             'source':'FactoryPulse MySQL status intervals',
@@ -177,6 +209,8 @@ def register(app, api):
             answer+=' [C1]'
         elif facts:
             answer+='\nSources: '+', '.join('['+s['id']+']' for s in sources if s['kind']=='telemetry')
+        elif assistant_evidence.get('sections'):
+            answer='\n\n'.join(assistant_evidence['sections'])
         else:
             knowledge=local_knowledge_answer([s for s in sources if s['kind']=='project_knowledge'][:1])
             if knowledge: answer+='\n\n'+knowledge
@@ -184,9 +218,22 @@ def register(app, api):
         reading_ids={source.get('reading_id') for source in sources if source['kind']=='telemetry'}
         retrieved_facts=[fact for fact in facts if fact.get('reading_id') in reading_ids]
         if calculation is None and retrieved_facts:
-            answer=f'Retrieved {len(retrieved_facts)} of {len(rows)} matching latest readings in your authorized scope.\n'
-            answer+='\n'.join(f"[{source['id']}] {source['title']}: {source['excerpt']}"
-                               for source in sources if source['kind']=='telemetry')
+            telemetry_block=(
+                f'Retrieved {len(retrieved_facts)} of {len(rows)} matching latest readings in your authorized scope.\n'
+                + '\n'.join(f"[{source['id']}] {source['title']}: {source['excerpt']}"
+                            for source in sources if source['kind']=='telemetry')
+            )
+            if assistant_evidence.get('sections'):
+                lead_with_tools = (
+                    (not channels and bool(set(assistant_evidence.get('intents', [])) & {'sensor_abnormalities'}))
+                    or (not machine_id and not channels and bool(set(assistant_evidence.get('intents', [])) & {'incidents', 'downtime', 'maintenance'}))
+                )
+                tools_block = '\n\n'.join(assistant_evidence['sections'])
+                answer = (tools_block + '\n\n' + telemetry_block) if lead_with_tools else (telemetry_block + '\n\n' + tools_block)
+            else:
+                answer = telemetry_block
+        elif calculation is None and not retrieved_facts and facts and assistant_evidence.get('sections'):
+            answer+='\n\n'+'\n\n'.join(assistant_evidence['sections'])
         knowledge_sources=[s for s in sources if s['kind']=='project_knowledge']
         if retrieved_facts and knowledge_sources:
             answer+='\n\nRelevant project guidance\n'+local_knowledge_answer(knowledge_sources[:1])
@@ -194,7 +241,8 @@ def register(app, api):
             'provider_status':'disabled','generated_analysis':None,'provider_message':'Local SQL evidence only; Gemini was not requested.'}
         return {'answer':answer,'facts':retrieved_facts,'calculation':calculation,'limitations':limitations,
                 'sources':sources,'retrieval':{key:value for key,value in retrieval.items() if key!='sources'},
-                **generated,'evidence_source':'Authorized MySQL and locally retrieved project knowledge','generated_at':api['_utcnow']().isoformat()}
+                'assistant_tools':{'tools_invoked':assistant_evidence.get('tools_invoked',[]),**assistant_evidence.get('data',{})},
+                **generated,'evidence_source':'Authorized MySQL, ML predictions, and locally retrieved project knowledge','generated_at':api['_utcnow']().isoformat()}
 
     @app.post('/api/v1/intelligence/voice-answer')
     def voice_answer(payload:VoiceQuestion,user=Depends(current)):
@@ -288,3 +336,40 @@ def register(app, api):
         if not isinstance(records, list):
             raise HTTPException(422, 'records must be a list of telemetry events')
         return batch_clean_telemetry(records)
+
+    @app.get('/api/v1/intelligence/abnormalities')
+    def fleet_sensor_abnormalities(user=Depends(current)):
+        master = api['load_available_machine_master']()
+        catalog = scoped_catalog(user, master)
+        fleet_rows = [r.model_dump() if hasattr(r, 'model_dump') else dict(r) for r in fleet(user=user)]
+        stale_s = max(2, int(os.getenv('TELEMETRY_STALE_SECONDS', '30')))
+        return query_fleet_abnormality_overview(
+            engine(),
+            catalog=catalog,
+            fleet_rows=fleet_rows,
+            now=api['_utcnow'](),
+            stale_seconds=stale_s,
+            sql_fn=sql,
+        )
+
+    @app.get('/api/v1/intelligence/abnormalities/{machine_id}')
+    def machine_sensor_abnormalities(machine_id: str, user=Depends(current)):
+        machine = api['resolve_canonical_machine'](machine_id)
+        check_machine(user, machine['machineCode'])
+        if user['role'] == 'Operator' and machine['machineCode'] != user.get('assigned_machine'):
+            raise HTTPException(403, 'Operators may only inspect their assigned machine')
+        canonical_id = machine.get('machineId') or machine_id
+        fleet_rows = [
+            (r.model_dump() if hasattr(r, 'model_dump') else dict(r))
+            for r in fleet(user=user)
+            if (r.machine_id if hasattr(r, 'machine_id') else r.get('machine_id')) == canonical_id
+        ]
+        stale_s = max(2, int(os.getenv('TELEMETRY_STALE_SECONDS', '30')))
+        return query_machine_abnormality_context(
+            engine(),
+            machine=machine,
+            latest_rows=fleet_rows,
+            now=api['_utcnow'](),
+            stale_seconds=stale_s,
+            sql_fn=sql,
+        )

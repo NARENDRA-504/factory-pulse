@@ -129,11 +129,11 @@ export const LoginProcessAnimation: React.FC = () => (
         <circle cx="230" cy="45" r="3" fill="#fbbf24" />
         <circle cx="241" cy="45" r="3" fill="#93c5fd" />
 
-        <text x="256" y="49" fill="#ffffff" font-size="11" font-weight="800" letter-spacing="1.5" fontFamily="'Public Sans', system-ui, sans-serif">
+        <text x="256" y="49" fill="#ffffff" fontSize="11" fontWeight="800" letterSpacing="1.5" fontFamily="'Public Sans', system-ui, sans-serif">
           CNC CELL 01
         </text>
 
-        <text x="360" y="49" fill="#a4d7cb" font-size="8.5" font-weight="600" letter-spacing="1.2" fontFamily="'Public Sans', system-ui, sans-serif">
+        <text x="360" y="49" fill="#a4d7cb" fontSize="8.5" fontWeight="600" letterSpacing="1.2" fontFamily="'Public Sans', system-ui, sans-serif">
           5-AXIS PRECISION MACHINING CENTER
         </text>
 
@@ -141,7 +141,7 @@ export const LoginProcessAnimation: React.FC = () => (
         <g transform="translate(528, 38)">
           <rect x="0" y="0" width="66" height="15" rx="7.5" fill="#0d3b33" stroke="#22c55e" strokeWidth="1" />
           <circle cx="9" cy="7.5" r="3" fill="#22c55e" className="fp-process-beacon" />
-          <text x="17" y="10.5" fill="#86efac" font-size="7.5" font-weight="700" letter-spacing="0.8" fontFamily="'Public Sans', system-ui, sans-serif">
+          <text x="17" y="10.5" fill="#86efac" fontSize="7.5" fontWeight="700" letterSpacing="0.8" fontFamily="'Public Sans', system-ui, sans-serif">
             RUNNING
           </text>
         </g>
@@ -312,10 +312,10 @@ export const LoginProcessAnimation: React.FC = () => (
         />
 
         {/* Screen Header & Live Readings */}
-        <text x="512" y="80" fill="#34d399" font-size="7" font-weight="700" fontFamily="monospace">
+        <text x="512" y="80" fill="#34d399" fontSize="7" fontWeight="700" fontFamily="monospace">
           12,000 RPM
         </text>
-        <text x="556" y="80" fill="#93c5fd" font-size="6.5" font-weight="600" fontFamily="monospace">
+        <text x="556" y="80" fill="#93c5fd" fontSize="6.5" fontWeight="600" fontFamily="monospace">
           LOAD 68%
         </text>
 
@@ -331,10 +331,10 @@ export const LoginProcessAnimation: React.FC = () => (
         </g>
 
         {/* Feed rate & Vibration metrics */}
-        <text x="512" y="106" fill="#a7f3d0" font-size="6" font-weight="600" fontFamily="monospace">
+        <text x="512" y="106" fill="#a7f3d0" fontSize="6" fontWeight="600" fontFamily="monospace">
           F: 450 mm/m
         </text>
-        <text x="554" y="106" fill="#fde047" font-size="6" font-weight="600" fontFamily="monospace">
+        <text x="554" y="106" fill="#fde047" fontSize="6" fontWeight="600" fontFamily="monospace">
           1.24 mm/s
         </text>
 

@@ -145,9 +145,10 @@ def register(app,api):
 
     @app.get('/api/v1/intelligence/health-model/{machine_id}')
     def model(machine_id:str,user=Depends(current)):
-        machine_for(user,machine_id)
-        rows=[r.model_dump() for r in api['get_simulator_fleet_latest_readings'](user=user) if r.machine_id==machine_id]
-        return {'machine_id':machine_id,**predict_machine(rows,api['_utcnow']())}
+        m=machine_for(user,machine_id)
+        canonical_id=m.get('machineId') or machine_id
+        rows=[r.model_dump() for r in api['get_simulator_fleet_latest_readings'](user=user) if r.machine_id==canonical_id]
+        return {'machine_id':canonical_id,**predict_machine(rows,api['_utcnow']())}
 
     @app.get('/api/v1/operations/handover/{machine_id}')
     def handover(machine_id:str,user=Depends(current)):

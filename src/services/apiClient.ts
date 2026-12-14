@@ -21,6 +21,11 @@ import {
   NewMachineInput,
   AIMachineHealthAnalysis,
   MachineDowntimeSummary,
+  MLHealthOverviewResponse,
+  MLMachinePredictionDetail,
+  MLAdminStatusResponse,
+  FleetAbnormalityOverviewResponse,
+  MachineAbnormalityResponse,
 } from '../types';
 import {
   SEED_MACHINES,
@@ -770,5 +775,26 @@ export const apiClient = {
   async getSimulatedEvents(): Promise<any[]> {
     const raw = safeGetItem(STORAGE_KEYS.SIM_EVENTS);
     return raw ? JSON.parse(raw) : [];
+  },
+  async getMLHealthOverview(): Promise<MLHealthOverviewResponse> {
+    return this.operationRequest('intelligence/health-overview');
+  },
+  async getMachineMLPredictions(machineId: string, limit = 50): Promise<MLMachinePredictionDetail> {
+    return this.operationRequest(`intelligence/health-predictions/${encodeURIComponent(machineId)}?limit=${limit}`);
+  },
+  async getAdminMLStatus(): Promise<MLAdminStatusResponse> {
+    return this.operationRequest('admin/ml/status');
+  },
+  async updateAdminMLPolicy(payload: Record<string, any>): Promise<any> {
+    return this.operationRequest('admin/ml/policy', 'PUT', payload);
+  },
+  async triggerAdminMLScan(): Promise<any> {
+    return this.operationRequest('admin/ml/scan-now', 'POST', {});
+  },
+  async getFleetAbnormalities(): Promise<FleetAbnormalityOverviewResponse> {
+    return this.operationRequest('intelligence/abnormalities');
+  },
+  async getMachineAbnormalities(machineId: string): Promise<MachineAbnormalityResponse> {
+    return this.operationRequest(`intelligence/abnormalities/${encodeURIComponent(machineId)}`);
   },
 };
