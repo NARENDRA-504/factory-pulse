@@ -1,0 +1,12 @@
+{
+  "event_id": "EVT-TEST-001",
+  "machine_id": "MCH-012",
+  "incident_id": "INC-TEST-001",
+  "abnormality_type": "High Vibration",
+  "severity": "Critical",
+  "sensor_name": "vibration_rms_mms",
+  "actual_value": 8.5,
+  "expected_range": "0.0-5.0",
+  "prediction": "Abnormal",
+  "timestamp": "2026-12-15T10:30:00Z"
+}
