@@ -299,6 +299,13 @@ class MLPredictiveMaintenanceTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.tmp_path = Path(self.tmp.name)
+        scenario_paths = patch.multiple(
+            "api_server.health_model",
+            SCENARIO_MODEL=self.tmp_path / "missing_scenario_model.json",
+            SCENARIO_REPORT=self.tmp_path / "missing_scenario_evaluation.json",
+        )
+        scenario_paths.start()
+        self.addCleanup(scenario_paths.stop)
         self.engine = _SQLiteEngine()
         _setup_core_tables(self.engine)
         self.catalog = {
@@ -335,7 +342,9 @@ class MLPredictiveMaintenanceTests(unittest.TestCase):
         with patch("api_server.health_model.FOREST_MODEL", self.tmp_path / "missing_m.json"), \
              patch("api_server.health_model.FOREST_REPORT", self.tmp_path / "missing_e.json"), \
              patch("api_server.health_model.PORTABLE_FOREST_MODEL", model_file), \
-             patch("api_server.health_model.PORTABLE_FOREST_REPORT", eval_file):
+             patch("api_server.health_model.PORTABLE_FOREST_REPORT", eval_file), \
+             patch("api_server.health_model.MODEL", self.tmp_path / "missing_v1_model.json"), \
+             patch("api_server.health_model.REPORT", self.tmp_path / "missing_v1_evaluation.json"):
             load_forest.cache_clear()
             st = model_status()
             self.assertEqual(st["status"], "unavailable")

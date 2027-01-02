@@ -111,6 +111,7 @@ These addresses work on the computer running the services. They are not public d
 ```powershell
 npm run lint
 npm run build
+.\.venv\Scripts\python.exe -m pytest -q
 .\.venv\Scripts\python.exe -m unittest tests.test_telemetry_batch tests.test_telemetry_http_contract
 ```
 

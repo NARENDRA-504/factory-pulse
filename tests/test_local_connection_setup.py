@@ -67,7 +67,8 @@ class LocalConnectionTests(unittest.TestCase):
         assert b['OTHER'] == 'keep'
         assert b['TELEMETRY_AUTH_HEADER'] == 'X-Simulator-API-Key'
         assert Path(b['DATABASE_PATH']).parent.is_dir()
-        assert simulator_root(main) == sim
+        with patch.dict('os.environ', {'SIMULATOR_PROJECT_PATH': ''}):
+            assert simulator_root(main) == sim
         before = (main / '.env').read_bytes(), (sim / 'backend/.env').read_bytes()
         configure(main, sim, True)
         assert before == ((main / '.env').read_bytes(), (sim / 'backend/.env').read_bytes())
